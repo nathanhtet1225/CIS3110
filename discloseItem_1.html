@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Record Details</title>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #121212;
+      color: #e0e0e0;
+      margin: 0;
+      padding: 30px 20px 60px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .page {
+      width: 100%;
+      max-width: 600px;
+    }
+    .back-btn {
+      display: inline-block;
+      margin-bottom: 20px;
+      padding: 10px 15px;
+      background-color: #bb86fc;
+      color: #000;
+      text-decoration: none;
+      border-radius: 6px;
+      font-weight: bold;
+    }
+    .back-btn:hover { background-color: #9965f4; }
+    .back-btn:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
+    }
+
+    .profile-card {
+      background-color: #1e1e1e;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 40px 30px;
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+      text-align: center;
+    }
+    .profile-card .photo {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 4px solid #03dac6;
+      margin: 0 auto 20px;
+      display: block;
+      box-sizing: border-box;
+    }
+    .profile-card .photo-initials {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #2c2c2c;
+      color: #03dac6;
+      font-size: 3rem;
+      font-weight: bold;
+    }
+    .product .photo { border-color: #bb86fc; }
+    .product .photo-initials { color: #bb86fc; }
+    .office .photo { border-color: #fbbf24; }
+    .office .photo-initials { color: #fbbf24; }
+
+    .record-type {
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font-size: 0.8rem;
+      color: #888;
+      margin: 0 0 6px;
+    }
+    .profile-card h1 {
+      color: #03dac6;
+      margin: 0 0 10px;
+    }
+    .subtitle {
+      color: #bb86fc;
+      font-size: 1.05rem;
+      margin: 0;
+    }
+
+    .data-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      text-align: left;
+      gap: 18px;
+      margin-top: 30px;
+      background-color: #2c2c2c;
+      padding: 20px;
+      border-radius: 8px;
+    }
+    .data-grid span {
+      display: block;
+      font-size: 0.8rem;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 2px;
+    }
+    .data-grid strong {
+      font-size: 1.05rem;
+      color: #fff;
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 500px) {
+      .data-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <!-- Link back to the main dashboard -->
+    <a href="project7-index.html" class="back-btn">← Back to dashboard</a>
+
+    <div class="profile-card" id="profileOutput">
+      <!-- Data will be injected here by JavaScript -->
+      <p>Loading data...</p>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // Project 7: Disclosure page
+    // Reads the record's data out of the URL parameters that the
+    // dashboard's "View details" link created, then displays it.
+    // ============================================================
+
+    // --- 1. CAPTURE THE URL DATA ---
+    // window.location.search is the query string part of the URL
+    // (e.g. "?customerId=CUST-001&firstName=Alice&...&type=customer")
+    const queryString = window.location.search;
+    console.log(queryString);
+
+    // URLSearchParams is a built-in browser tool that parses the string
+    const urlParams = new URLSearchParams(queryString);
+
+    // "type" tells us which kind of record was sent
+    const type = urlParams.get('type');
+
+    // Anyone can type anything into a URL, so make the values safe to
+    // put into HTML (stops someone from injecting their own tags/scripts)
+    function safe(value) {
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Read one parameter, with a fallback if it's missing or empty
+    function getParam(key, fallback) {
+      const value = urlParams.get(key);
+      if (value === null || value === '') {
+        return fallback;
+      }
+      return safe(value);
+    }
+
+    // Joins "City, ST ZIP" and skips any parts that are missing
+    function formatLocation(city, state, zip) {
+      let location = city;
+      if (state !== '') {
+        location = location === '' ? state : `${location}, ${state}`;
+      }
+      if (zip !== '') {
+        location = `${location} ${zip}`.trim();
+      }
+      return location === '' ? 'N/A' : location;
+    }
+
+    // "Wireless Mouse" -> "WM"
+    function getInitials(text) {
+      const words = text.split(' ');
+      let initials = '';
+      for (const word of words) {
+        if (initials.length < 2 && word.length > 0) {
+          initials += word[0].toUpperCase();
+        }
+      }
+      return initials;
+    }
+
+    // --- 2. DISPLAY THE DATA ---
+    const outputContainer = document.getElementById('profileOutput');
+
+    if (type === 'customer') {
+      const id = getParam('customerId', 'Unknown ID');
+      const fullName = `${getParam('firstName', '')} ${getParam('lastName', '')}`;
+      const imageUrl = getParam('imageUrl', '');
+
+      // Photo if we have one, otherwise a large initials circle
+      let photo = `<div class="photo photo-initials">${getInitials(fullName)}</div>`;
+      if (imageUrl !== '') {
+        photo = `<img class="photo" src="${imageUrl}" alt="Photo of ${fullName}">`;
+      }
+
+      document.title = `${fullName} - Customer Details`;
+      outputContainer.innerHTML = `
+        ${photo}
+        <p class="record-type">Customer</p>
+        <h1>${fullName}</h1>
+        <p class="subtitle">${id} - ${getParam('status', 'Unknown')}</p>
+
+        <div class="data-grid">
+          <div><span>Email address</span><strong>${getParam('email', 'N/A')}</strong></div>
+          <div><span>Phone number</span><strong>${getParam('phone', 'N/A')}</strong></div>
+          <div><span>Street address</span><strong>${getParam('address', 'N/A')}</strong></div>
+          <div><span>Location</span><strong>${formatLocation(getParam('city', ''), getParam('state', ''), getParam('zipCode', ''))}</strong></div>
+        </div>
+      `;
+
+    } else if (type === 'product') {
+      const name = getParam('name', 'Unnamed product');
+      // URL parameters always arrive as text, so turn price back into a number
+      const price = parseFloat(urlParams.get('price'));
+      const priceText = isNaN(price) ? 'N/A' : `$${price.toFixed(2)}`;
+
+      document.title = `${name} - Product Details`;
+      outputContainer.classList.add('product');
+      outputContainer.innerHTML = `
+        <div class="photo photo-initials">${getInitials(name)}</div>
+        <p class="record-type">Product</p>
+        <h1>${name}</h1>
+        <p class="subtitle">${getParam('productId', 'Unknown ID')} - ${getParam('category', 'Uncategorized')}</p>
+
+        <div class="data-grid">
+          <div><span>Price</span><strong>${priceText}</strong></div>
+          <div><span>Quantity in stock</span><strong>${getParam('quantityInStock', 'N/A')} units</strong></div>
+          <div><span>Supplier</span><strong>${getParam('supplier', 'N/A')}</strong></div>
+          <div><span>Category</span><strong>${getParam('category', 'N/A')}</strong></div>
+        </div>
+      `;
+
+    } else if (type === 'office') {
+      const name = getParam('officeName', 'Unnamed office');
+      // Booleans also arrive as text: "true" or "false"
+      const isHq = urlParams.get('isHeadquarters') === 'true';
+
+      document.title = `${name} - Office Details`;
+      outputContainer.classList.add('office');
+      outputContainer.innerHTML = `
+        <div class="photo photo-initials">${getInitials(name)}</div>
+        <p class="record-type">Office</p>
+        <h1>${name}</h1>
+        <p class="subtitle">${getParam('officeId', 'Unknown ID')} - ${isHq ? 'Headquarters' : 'Branch office'}</p>
+
+        <div class="data-grid">
+          <div><span>Location</span><strong>${formatLocation(getParam('city', ''), getParam('state', ''), '')}</strong></div>
+          <div><span>Employees</span><strong>${getParam('employeeCount', 'N/A')}</strong></div>
+          <div><span>Headquarters</span><strong>${isHq ? 'Yes' : 'No'}</strong></div>
+          <div><span>Office ID</span><strong>${getParam('officeId', 'N/A')}</strong></div>
+        </div>
+      `;
+
+    } else {
+      // No (or unknown) type in the URL, e.g. the page was opened directly
+      outputContainer.innerHTML = `
+        <h1>No record selected</h1>
+        <p>Go back to the dashboard and choose "View details" on a card.</p>
+      `;
+    }
+  </script>
+</body>
+</html>

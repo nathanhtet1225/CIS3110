@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project 7: Dashboard with Detail Pages</title>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #121212;
+      color: #e0e0e0;
+      margin: 0;
+      padding: 30px 20px 60px;
+    }
+    h1 {
+      color: #bb86fc;
+      text-align: center;
+    }
+    .intro {
+      text-align: center;
+      color: #9c9c9c;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+
+    /* Each table gets its own section: form on top, cards below */
+    .section {
+      max-width: 800px;
+      margin: 40px auto 0;
+    }
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid #333;
+      padding-bottom: 8px;
+      margin-bottom: 16px;
+    }
+    .section-header h2 {
+      color: #03dac6;
+      margin: 0;
+    }
+    .btn-primary {
+      padding: 8px 16px;
+      background-color: #bb86fc;
+      color: #000;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background-color: #9965f4; }
+    .btn-primary:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
+    }
+
+    /* ---------- Form styling (from app3 pattern) ---------- */
+    .form-container {
+      background-color: #1e1e1e;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+    .form-container h3 {
+      grid-column: 1 / -1;
+      margin: 0;
+      color: #e0e0e0;
+      font-size: 1rem;
+    }
+    .input-group {
+      display: flex;
+      flex-direction: column;
+    }
+    .input-group label {
+      margin-bottom: 5px;
+      font-size: 0.9rem;
+      color: #b0b0b0;
+    }
+    .input-group input, .input-group select {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #444;
+      background-color: #2c2c2c;
+      color: #fff;
+      font-size: 0.95rem;
+    }
+    .input-group input:focus, .input-group select:focus {
+      outline: 2px solid #bb86fc;
+      border-color: #bb86fc;
+    }
+    .checkbox-group {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      padding-top: 22px;
+    }
+    .checkbox-group label {
+      margin: 0;
+    }
+    .form-container button {
+      grid-column: 1 / -1;
+      padding: 12px;
+      background-color: #bb86fc;
+      color: #000;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .form-container button:hover {
+      background-color: #9965f4;
+    }
+    .form-message {
+      grid-column: 1 / -1;
+      margin: 0;
+      font-size: 0.85rem;
+      min-height: 1em;
+    }
+    .form-message.error { color: #f87171; }
+    .form-message.success { color: #4ade80; }
+
+    /* ---------- Card styles (from Project 2) ---------- */
+    .customer-card, .product-card, .office-card {
+      background-color: #1e1e1e;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+      position: relative; /* Lets the delete button sit in the top-right corner */
+    }
+    .customer-card:hover, .product-card:hover, .office-card:hover {
+      border-color: #bb86fc;
+    }
+    /* Project 7: thumbnail on the left, text on the right */
+    .customer-card, .product-card, .office-card {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+    .card-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .thumb {
+      width: 64px;
+      height: 64px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #333;
+    }
+    .thumb-initials {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      background-color: #2c2c2c;
+      color: #03dac6;
+      font-weight: bold;
+      font-size: 1.2rem;
+    }
+    .product-card .thumb-initials { color: #bb86fc; }
+    .office-card .thumb-initials { color: #fbbf24; }
+    .details-link {
+      display: inline-block;
+      margin-top: 10px;
+      color: #bb86fc;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .details-link:hover { text-decoration: underline; }
+    .details-link:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
+    }
+    .input-group.full-width { grid-column: 1 / -1; }
+
+    .customer-card h4, .product-card h4, .office-card h4 {
+      margin: 0 0 8px 0;
+      padding-right: 150px; /* Keeps long names from running under the Edit/Delete buttons */
+      font-size: 1.1rem;
+      color: #ffffff;
+    }
+    .customer-card h4 span, .product-card h4 span, .office-card h4 span {
+      color: #9c9c9c;
+      font-weight: normal;
+      font-size: 0.9rem;
+    }
+    .customer-card p, .product-card p, .office-card p {
+      margin: 4px 0;
+      font-size: 0.9rem;
+    }
+
+    /* Extra detail shown only once a card has been clicked */
+    .extra-details {
+      display: none;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #444;
+      font-size: 0.85rem;
+    }
+    .expanded .extra-details {
+      display: block;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+    .status-active { background-color: #1f4d3a; color: #4ade80; }
+    .status-inactive { background-color: #4d1f1f; color: #f87171; }
+    .status-pending { background-color: #4d451f; color: #fbbf24; }
+
+    /* Edit + Delete buttons inside each card (from app5 pattern) */
+    .action-buttons {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      display: flex;
+      gap: 8px;
+    }
+    .edit-btn, .delete-btn {
+      color: #000;
+      border: none;
+      border-radius: 4px;
+      padding: 6px 12px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .edit-btn { background-color: #03dac6; }
+    .edit-btn:hover { background-color: #018786; color: #fff; }
+    .delete-btn { background-color: #cf6679; }
+    .delete-btn:hover { background-color: #b33951; color: #fff; }
+    .edit-btn:focus-visible, .delete-btn:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
+    }
+
+    /* Modal popup (from app5 pattern) */
+    .modal-overlay {
+      display: none; /* Hidden until an Edit button opens it */
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.7);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    .modal-content {
+      margin: 0;
+      width: 100%;
+      max-width: 600px;
+      max-height: 100%;
+      overflow-y: auto;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+    .form-container .btn-secondary {
+      background-color: #555;
+      color: #fff;
+    }
+    .form-container .btn-secondary:hover {
+      background-color: #777;
+    }
+
+    #summary {
+      text-align: center;
+      color: #9c9c9c;
+      font-size: 0.9rem;
+      max-width: 800px;
+      margin: 30px auto 0;
+      border-top: 1px solid #333;
+      padding-top: 16px;
+    }
+
+    @media (max-width: 600px) {
+      .form-container { grid-template-columns: 1fr; }
+      .checkbox-group { padding-top: 0; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Interactive Company Dashboard</h1>
+  <p class="intro">
+    Create, read, update, and delete customers, products, and offices.
+    Use "+ Add" to create a record, Edit to change one, and Delete to remove one.
+    One popup form handles both adding and editing. Click a card to expand it,
+    or use "View details" to open the record on its own page.
+  </p>
+
+  <!-- ==================== CUSTOMERS ==================== -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Customers</h2>
+      <!-- Opens the popup in Add mode (no index passed) -->
+      <button class="btn-primary" onclick="openCustomerModal(event)">+ Add customer</button>
+    </div>
+
+
+    <div id="customer-container"></div>
+  </div>
+
+  <!-- ==================== PRODUCTS ==================== -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Products</h2>
+      <!-- Opens the popup in Add mode (no index passed) -->
+      <button class="btn-primary" onclick="openProductModal(event)">+ Add product</button>
+    </div>
+
+
+    <div id="product-container"></div>
+  </div>
+
+  <!-- ==================== OFFICES ==================== -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Offices</h2>
+      <!-- Opens the popup in Add mode (no index passed) -->
+      <button class="btn-primary" onclick="openOfficeModal(event)">+ Add office</button>
+    </div>
+
+
+    <div id="office-container"></div>
+  </div>
+
+  <div id="summary"></div>
+
+  <!-- ==================== UNIFIED ADD / EDIT MODALS (popups) ==================== -->
+  <!-- One popup per table handles BOTH Add and Edit; hidden until opened -->
+
+  <div id="customerModal" class="modal-overlay">
+    <div class="form-container modal-content">
+      <h3 id="customerModalTitle">Add / Edit customer</h3>
+
+        <div class="input-group full-width">
+          <label for="formCustImage">Photo URL</label>
+          <input type="text" id="formCustImage" placeholder="https://i.pravatar.cc/150?img=1">
+        </div>
+
+        <div class="input-group">
+          <label for="formCustId">Customer ID</label>
+          <input type="text" id="formCustId">
+        </div>
+        <div class="input-group">
+          <label for="formCustStatus">Status</label>
+          <select id="formCustStatus">
+            <option value="Active">Active</option>
+            <option value="Pending">Pending</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label for="formCustFirstName">First name</label>
+          <input type="text" id="formCustFirstName">
+        </div>
+        <div class="input-group">
+          <label for="formCustLastName">Last name</label>
+          <input type="text" id="formCustLastName">
+        </div>
+        <div class="input-group">
+          <label for="formCustEmail">Email</label>
+          <input type="email" id="formCustEmail">
+        </div>
+        <div class="input-group">
+          <label for="formCustPhone">Phone</label>
+          <input type="text" id="formCustPhone">
+        </div>
+        <div class="input-group">
+          <label for="formCustAddress">Address</label>
+          <input type="text" id="formCustAddress">
+        </div>
+        <div class="input-group">
+          <label for="formCustCity">City</label>
+          <input type="text" id="formCustCity">
+        </div>
+        <div class="input-group">
+          <label for="formCustState">State</label>
+          <input type="text" id="formCustState" maxlength="2">
+        </div>
+        <div class="input-group">
+          <label for="formCustZip">Zip code</label>
+          <input type="text" id="formCustZip">
+        </div>
+
+      <p class="form-message" id="formCustMessage"></p>
+      <button onclick="saveCustomer()">Save customer</button>
+      <button class="btn-secondary" onclick="closeCustomerModal()">Cancel</button>
+    </div>
+  </div>
+
+  <div id="productModal" class="modal-overlay">
+    <div class="form-container modal-content">
+      <h3 id="productModalTitle">Add / Edit product</h3>
+
+        <div class="input-group">
+          <label for="formProdId">Product ID</label>
+          <input type="text" id="formProdId">
+        </div>
+        <div class="input-group">
+          <label for="formProdName">Name</label>
+          <input type="text" id="formProdName">
+        </div>
+        <div class="input-group">
+          <label for="formProdCategory">Category</label>
+          <select id="formProdCategory">
+            <option value="Electronics">Electronics</option>
+            <option value="Furniture">Furniture</option>
+            <option value="Supplies">Supplies</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label for="formProdPrice">Price ($)</label>
+          <input type="number" id="formProdPrice" min="0" step="0.01">
+        </div>
+        <div class="input-group">
+          <label for="formProdStock">Quantity in stock</label>
+          <input type="number" id="formProdStock" min="0" step="1">
+        </div>
+        <div class="input-group">
+          <label for="formProdSupplier">Supplier</label>
+          <input type="text" id="formProdSupplier">
+        </div>
+
+      <p class="form-message" id="formProdMessage"></p>
+      <button onclick="saveProduct()">Save product</button>
+      <button class="btn-secondary" onclick="closeProductModal()">Cancel</button>
+    </div>
+  </div>
+
+  <div id="officeModal" class="modal-overlay">
+    <div class="form-container modal-content">
+      <h3 id="officeModalTitle">Add / Edit office</h3>
+
+        <div class="input-group">
+          <label for="formOfficeId">Office ID</label>
+          <input type="text" id="formOfficeId">
+        </div>
+        <div class="input-group">
+          <label for="formOfficeName">Office name</label>
+          <input type="text" id="formOfficeName">
+        </div>
+        <div class="input-group">
+          <label for="formOfficeCity">City</label>
+          <input type="text" id="formOfficeCity">
+        </div>
+        <div class="input-group">
+          <label for="formOfficeState">State</label>
+          <input type="text" id="formOfficeState" maxlength="2">
+        </div>
+        <div class="input-group">
+          <label for="formOfficeEmployees">Employee count</label>
+          <input type="number" id="formOfficeEmployees" min="0" step="1">
+        </div>
+        <div class="input-group checkbox-group">
+          <input type="checkbox" id="formOfficeHq">
+          <label for="formOfficeHq">This is a headquarters</label>
+        </div>
+
+      <p class="form-message" id="formOfficeMessage"></p>
+      <button onclick="saveOffice()">Save office</button>
+      <button class="btn-secondary" onclick="closeOfficeModal()">Cancel</button>
+    </div>
+  </div>
+
+  <script src="project7-script.js"></script>
+</body>
+</html>
